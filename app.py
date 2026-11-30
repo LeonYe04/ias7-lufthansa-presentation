@@ -5,7 +5,7 @@ Dr. Christoph Wallek, winter term 2026/27).
 
 Run locally:  streamlit run app.py
 Navigate:     → / ←, PageDown / PageUp (clickers) or the buttons at the bottom.
-              Keys 1–4 add hand votes on the guess slide, key 0 resets the poll.
+              Key 0 resets the live poll on the guess slide.
               Speaker notes: open the sidebar (>).
 Live poll:    the QR code on slide 3 opens  <app>/?vote  on the audience's phones; their
               answers appear on the slide within a second. <app>/?results is a hidden feed
@@ -143,10 +143,10 @@ header[data-testid="stHeader"] { background: transparent; }
 .ptot { font: 500 17px/1.3 Inter, sans-serif; color: #818B9D; margin: 4px 0 0; }
 .ptot .live { color: #63DDB0; font-weight: 600; }
 .qrcard { background: #F1EDE4; border-radius: 20px; padding: 22px 22px 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.qrcard .eyebrow { color: #0B0F17; margin: 0; text-align: center; }
+.qrcard .eyebrow { color: #0B0F17; margin: 0; text-align: center; font-size: clamp(11px, .9vw, 15px); white-space: nowrap; }
 .qrcard svg { width: 100%; max-width: 300px; height: auto; display: block; }
-.qrcard .qurl { font: 600 15px/1.3 "JetBrains Mono", monospace; color: #0B0F17; margin: 0; text-align: center; word-break: break-all; }
-.st-key-vote0, .st-key-vote1, .st-key-vote2, .st-key-vote3, .st-key-vote_reset, .st-key-cookie { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; opacity: 0 !important; pointer-events: none !important; }
+.qrcard .qurl { font: 600 clamp(11px, .95vw, 15px)/1.3 "JetBrains Mono", monospace; color: #0B0F17; margin: 0; text-align: center; white-space: nowrap; }
+.st-key-vote_reset, .st-key-cookie { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; opacity: 0 !important; pointer-events: none !important; }
 /* bottom navigation bar */
 .st-key-navbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 999; background: rgba(11,15,23,.95); border-top: 1px solid #28354B; padding: 10px 28px 12px; backdrop-filter: blur(6px); }
 .st-key-navbar .navinfo { font: 600 14px/1.3 "JetBrains Mono", monospace; color: #818B9D; margin: 0; }
@@ -171,7 +171,7 @@ VOTE_CSS = """
 
 # ---------------------------------------------------------------- state & navigation
 ss = st.session_state
-for _k, _v in {"slide": 0, "step": 0, "anim": True, "votes": [0, 0, 0, 0], "t0": None,
+for _k, _v in {"slide": 0, "step": 0, "anim": True, "t0": None,
                "timer_start": None, "timer_frozen": None, "board_prev": -1, "poll_since": time.time(),
                "poll_prev": [0.0] * 4, "poll_prev_counts": [0] * 4}.items():
     if _k not in ss:
@@ -231,14 +231,8 @@ def jump(i: int) -> None:
     _enter(i, 0)
 
 
-def add_vote(i: int) -> None:
-    ss.votes = [v + (1 if j == i else 0) for j, v in enumerate(ss.votes)]
-    ss.anim = False
-
-
 def reset_votes() -> None:
-    """Start the poll again: hand votes go to zero and only phone votes from now on count."""
-    ss.votes = [0, 0, 0, 0]
+    """Start the poll again: only votes cast from now on count."""
     ss.poll_since = time.time()
     ss.anim = False
 
@@ -398,9 +392,8 @@ def results_feed() -> None:
 
 @st.fragment(run_every=1)
 def poll_view() -> None:
-    """Live bars on slide 3: phone votes plus hand votes, refreshed every second."""
-    live = live_counts(ss.poll_since)
-    counts = [a + b for a, b in zip(live, ss.votes)]
+    """Live bars on slide 3, refreshed every second."""
+    counts = live_counts(ss.poll_since)
     mx = max(1, max(counts))
     pct = [100 * c / mx for c in counts]
     reveal = ss.step >= 1
@@ -412,9 +405,9 @@ def poll_view() -> None:
         rows.append(f'<div class="{cls}"><span class="pl">{letter}</span><span class="pa">{amount}</span>'
                     f'<span class="pb"><i style="--from:{ss.poll_prev[i]:.1f}%;--to:{pct[i]:.1f}%"></i></span>'
                     f'<span class="pn">{counts[i]}</span></div>')
-    total, phones, hands = sum(counts), sum(live), sum(ss.votes)
+    total = sum(counts)
     st.html('<div class="poll">' + "".join(rows) + f'<p class="ptot"><span class="live">● live</span> · {total} '
-            f'vote{"" if total == 1 else "s"} ({phones} by phone, {hands} by hand)</p></div>')
+            f'vote{"" if total == 1 else "s"}</p></div>')
     ss.poll_prev, ss.poll_prev_counts = pct, counts
 
 
@@ -541,11 +534,8 @@ def s_guess() -> None:
     block('<p class="title" style="font-size:clamp(26px,2.6vw,40px);margin:.6rem 0 .3rem">C: operating activities used '
           '<span class="op">€2,328m</span> of cash. The net loss was <span class="neg">€6,725m</span>.</p>'
           '<p class="def muted">More than €4 bn of the loss never left the bank account in 2020. IAS 7 shows why.</p>', 1)
-    for i, (letter, _) in enumerate(OPTIONS):  # invisible: keys 1–4 add a hand vote, key 0 resets the poll
-        st.button(f"hand vote {letter}", key=f"vote{i}", on_click=add_vote, args=(i,), shortcut=str(i + 1))
-    st.button("reset poll", key="vote_reset", on_click=reset_votes, shortcut="0")
-    source("Source: Lufthansa Group, Annual Report 2020, p. 2 (net loss) and p. 139 (statement of cash flows) · "
-           "Phones: scan the code · no phone: keys 1–4 add hand votes · key 0 resets")
+    st.button("reset poll", key="vote_reset", on_click=reset_votes, shortcut="0")  # invisible: key 0 resets
+    source("Source: Lufthansa Group, Annual Report 2020, p. 2 (net loss) and p. 139 (statement of cash flows)")
 
 
 def s_purpose() -> None:
@@ -900,8 +890,7 @@ SLIDES.extend([
         "Roadmap: a quick guess, IAS 7 basics, Lufthansa through its cash flow statement, two exercises."]),
     Slide("guess", "Your guess", 2, s_guess, [
         "**1:05** “How much cash did Lufthansa’s operations burn in 2020? Scan the code and tap A, B, C or D.”",
-        "The bars fill live (about 30 s). No phone? Count hands with keys 1–4. Key 0 resets the poll: "
-        "press it once before the talk if you tested it.",
+        "The bars fill live (about 30 s). Key 0 resets the poll: press it once before the talk if you tested it.",
         "**→** Reveal C (€2.3 bn): more than €4 bn of the loss never left the bank account. B (€4.4 bn) is the gap."]),
     Slide("purpose", "IAS 7 at a glance", 3, s_purpose, [
         "**2:05** Objective and para 1: every IFRS reporter presents it as an integral part of the statements.",
@@ -991,7 +980,7 @@ with st.sidebar:
         mins = int(time.time() - ss.poll_since) // 60
         st.caption(f"Phones vote at {VOTE_URL}. Counting votes from the last {mins} min, since this window "
                    "opened or the last reset.")
-        st.button("Reset poll (phones and hands)", key="vote_reset_sb", on_click=reset_votes)
+        st.button("Reset poll", key="vote_reset_sb", on_click=reset_votes)
     st.divider()
     st.markdown("**Jump to slide**")
     for i, s in enumerate(SLIDES):

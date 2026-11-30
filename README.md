@@ -16,8 +16,7 @@ Interactive presentation for the course *Accounting for Finance* (Frankfurt UAS,
 |---|---|
 | → / PageDown / Space | next step (clickers send PageDown) |
 | ← / PageUp | previous step |
-| 1 – 4 | slide 3: add a hand vote (people without a phone) |
-| 0 | slide 3: reset the poll (phones and hands) |
+| 0 | slide 3: reset the poll |
 | `?slide=8` in the URL | open a slide directly |
 | sidebar (top-left arrow) | speaker notes, poll reset, jump to any slide |
 
@@ -26,7 +25,7 @@ Press one key at a time: every click reloads the page for a moment, and presses 
 ## Before presenting
 1. Open the app about 5 minutes early. Free Streamlit apps go to sleep when nobody uses them and take a minute to wake up.
 2. If you tried the poll yourself, press **0** on slide 3 once, so test votes don't count.
-3. The audience needs mobile data or Wi-Fi on their phones. Without it, count hands with keys 1–4.
+3. The audience needs mobile data or Wi-Fi on their phones.
 
 ## Run it on your own computer
 ```bash
